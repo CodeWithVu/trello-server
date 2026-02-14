@@ -20,7 +20,7 @@ const mongoClientInstance = new MongoClient(MONGODB_URI, {
   }
 })
 
-export const CONNECT_DB = async() => {
+export const CONNECT_DB = async () => {
   // Gọi kết nối mongoDB Atlas vơi URI đã khai báo trong thân của mongoClientInstance
   await mongoClientInstance.connect()
 
@@ -30,4 +30,9 @@ export const CONNECT_DB = async() => {
 export const GET_DB = () => {
   if (!trelloDatabaseInstance) throw new Error('Must connect to database first')
   return trelloDatabaseInstance
+}
+
+export const CLOSE_DB = async () => {
+  // đóng kết nối mongoDB Atlas vơi URI đã khai báo trong thân của mongoClientInstance
+  await mongoClientInstance.close()
 }

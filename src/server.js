@@ -1,7 +1,8 @@
 /* eslint-disable no-console */
 /* eslint-disable no-unused-vars */
 import express from 'express'
-import { CONNECT_DB, GET_DB } from '~/config/mongodb'
+import exitHook from 'async-exit-hook'
+import { CONNECT_DB, GET_DB, CLOSE_DB } from '~/config/mongodb'
 
 const START_SERVER = () => {
 
@@ -18,6 +19,14 @@ const START_SERVER = () => {
   app.listen(port, hostname, () => {
     // eslint-disable-next-line no-console
     console.log(`Hello I am running at ${ hostname }:${ port }/`)
+  })
+
+  exitHook((done) => {
+    console.log('4. Đang ngắt kết nối tới MongoDB Cloud Atlas...')
+    CLOSE_DB().then(() => {
+      console.log('5. Đã ngắt kết nối tới MongoDB Cloud Atlas')
+      done()
+    })
   })
 
 }
