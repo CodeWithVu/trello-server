@@ -2,23 +2,22 @@
 /* eslint-disable no-unused-vars */
 import express from 'express'
 import exitHook from 'async-exit-hook'
-import { CONNECT_DB, GET_DB, CLOSE_DB } from '~/config/mongodb'
+import { CONNECT_DB, CLOSE_DB } from '~/config/mongodb'
+import { env } from '~/config/environment'
+
 
 const START_SERVER = () => {
 
   const app = express()
 
-  const hostname = 'localhost'
-  const port = 8017
-
   app.get('/', async (req, res) => {
-    console.log(await GET_DB().listCollections().toArray())
+    console.log(process.env)
     res.end('<h1>Hello World!</h1>')
   })
 
-  app.listen(port, hostname, () => {
+  app.listen(env.APP_PORT, env.APP_HOST, () => {
     // eslint-disable-next-line no-console
-    console.log(`Hello I am running at ${ hostname }:${ port }/`)
+    console.log(`Hello ${env.AUTHOR} I am running at ${ env.APP_HOST }:${ env.APP_PORT }/`)
   })
 
   exitHook((done) => {
@@ -52,4 +51,5 @@ const START_SERVER = () => {
 //     console.error(error)
 //     process.exit(0)
 //   })
+
 
