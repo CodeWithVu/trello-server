@@ -1,6 +1,5 @@
 import Joi from 'joi'
 import { StatusCodes } from 'http-status-codes'
-import { ServerDescription } from 'mongodb'
 
 const createNew = async (req, res, next) => {
   const correctCondition = Joi.object({
@@ -9,11 +8,9 @@ const createNew = async (req, res, next) => {
   })
 
   try {
-    console.log('req.body', req.body)
-
     await correctCondition.validateAsync(req.body, { abortEarly: false })
-
-    res.status(StatusCodes.CREATED).json({ message: 'Post from validation: API get list boards ' })
+    // Validate dữ liệu xong thì cho request tiếp sang controller
+    next()
   } catch (error) {
     // console.log(error)
     res.status(StatusCodes.UNPROCESSABLE_ENTITY).json({
