@@ -1,9 +1,13 @@
 import { StatusCodes } from 'http-status-codes'
-import ApiError from '~/utils/ApiErrors'
+import { boardService } from '~/services/boardService'
 
 const createNew = async (req, res, next) => {
   try {
-    res.status(StatusCodes.CREATED).json({ message: 'Post from controller: API get list boards ' })
+    // Điều hướng dữ liệu đến tầng service
+    const createdBoard = await boardService.createNew(req.body)
+
+    // Có kết quả thì trả về phía client
+    res.status(StatusCodes.CREATED).json(createdBoard)
   } catch (error) {
     next(error)
   }
