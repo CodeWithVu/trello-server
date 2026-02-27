@@ -1,13 +1,11 @@
 import { StatusCodes } from 'http-status-codes'
+import ApiError from '~/utils/ApiErrors'
 
-const createNew = async (req, res) => {
+const createNew = async (req, res, next) => {
   try {
     res.status(StatusCodes.CREATED).json({ message: 'Post from controller: API get list boards ' })
-    console.log('req.body', req.body)
   } catch (error) {
-    res.status(StatusCodes.INTERNAL_SERVER_ERROR).json({
-      errors: error.message
-    })
+    next(error)
   }
 }
 
