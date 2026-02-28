@@ -16,7 +16,7 @@ const createNew = async (req, res, next) => {
     // console.log(error)
     const errorMessage = error.message
     const customError = new ApiError(StatusCodes.UNPROCESSABLE_ENTITY, errorMessage)
-    next()
+    next(customError)
   }
 
 }
