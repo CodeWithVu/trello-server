@@ -11,5 +11,9 @@ Router.route('/')
   })
   .post(boardValidation.createNew, boardController.createNew)
 
+// Route để lấy chi tiết, cập nhật hoặc xóa một cái Board cụ thể, bắt buộc phải truyền param :id
+Router.route('/:id')
+  .get(boardController.getDetails)
+  .put() // update
 
 export const boardRoutes = Router
