@@ -2,6 +2,7 @@ import { slugify } from '~/utils/formaters'
 import { boardModel } from '~/models/boardModel'
 import ApiError from '~/utils/ApiErrors'
 import { StatusCodes } from 'http-status-codes'
+import { cloneDeep } from 'lodash'
 
 const createNew = async ( reqBody ) => {
   // eslint-disable-next-line no-useless-catch
@@ -33,7 +34,16 @@ const getDetails = async ( boardId ) => {
       throw new ApiError(StatusCodes.NOT_FOUND, 'Board not found')
     }
 
-    return board
+    const resBoard = cloneDeep(board)
+
+    resBoard.columns.forEach(column => {
+      column.cards = resBoard.cards.filter(card => card.columnId.toString() === column._id.toString())
+    })
+
+    // Xóa mảng card khỏi board ban đầu
+    delete resBoard.cards
+
+    return resBoard
   } catch (error) {
     throw error
   }
