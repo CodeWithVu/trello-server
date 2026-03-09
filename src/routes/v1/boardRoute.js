@@ -16,4 +16,5 @@ Router.route('/:id')
   .get(boardController.getDetails)
   .put() // update
 
-export const boardRoutes = Router
+
+export const boardRoute = Router
