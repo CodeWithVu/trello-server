@@ -14,7 +14,11 @@ Router.route('/')
 // Route để lấy chi tiết, cập nhật hoặc xóa một cái Board cụ thể, bắt buộc phải truyền param :id
 Router.route('/:id')
   .get(boardController.getDetails)
-  .put() // update
+  .put(boardValidation.update, boardController.update) // update
 
+
+// API hỗ trợ việc di chuyển card giữa các column khác nhau trong một board
+Router.route('/supports/moving_cards')
+  .put(boardValidation.moveCardToDiffentColumns, boardController.moveCardToDiffentColumns)
 
 export const boardRoute = Router

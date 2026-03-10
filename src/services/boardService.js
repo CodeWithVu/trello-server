@@ -1,5 +1,7 @@
 import { slugify } from '~/utils/formaters'
 import { boardModel } from '~/models/boardModel'
+import { columnModel } from '~/models/columnModel'
+import { cardModel } from '~/models/cardModel'
 import ApiError from '~/utils/ApiErrors'
 import { StatusCodes } from 'http-status-codes'
 import { cloneDeep } from 'lodash'
@@ -37,7 +39,11 @@ const getDetails = async ( boardId ) => {
     const resBoard = cloneDeep(board)
 
     resBoard.columns.forEach(column => {
-      column.cards = resBoard.cards.filter(card => card.columnId.toString() === column._id.toString())
+      // Mongodb có hỗ trợ phương thưc equal
+      column.cards = resBoard.cards.filter(card => card.columnId.equals(column._id))
+
+      // Cách này là ép kiểu objectId về string
+      // column.cards = resBoard.cards.filter(card => card.columnId.toString() === column._id.toString())
     })
 
     // Xóa mảng card khỏi board ban đầu
@@ -49,7 +55,52 @@ const getDetails = async ( boardId ) => {
   }
 }
 
+const update = async ( boardId, reqBody ) => {
+  // eslint-disable-next-line no-useless-catch
+  try {
+    const updateData = {
+      ...reqBody,
+      updatedAt: Date.now()
+    }
+    const updatedBoard = await boardModel.update(boardId, updateData)
+
+    return updatedBoard
+  } catch (error) {
+    throw error
+  }
+}
+
+const moveCardToDiffentColumns = async ( reqBody ) => {
+  // eslint-disable-next-line no-useless-catch
+  try {
+  // Khi di chuyển card sang một column khác:
+  // B1: nhập nhật mảng cardOrderIds của column ban đầu chứa nó
+    await columnModel.update(reqBody.prevColumnId, {
+      cardOrderIds: reqBody.prevCardOrderIds,
+      updatedAt: Date.now()
+    })
+
+    // B2: cập nhật mảng cardOrderIds tiếp theo nhận card
+    await columnModel.update(reqBody.nextColumnId, {
+      cardOrderIds: reqBody.nextCardOrderIds,
+      updatedAt: Date.now()
+    })
+
+    // B3: cập nhật lại trường columnId mới của card đã kéo
+    await cardModel.update(reqBody.currentCardId, {
+      columnId: reqBody.nextColumnId
+    })
+
+    return { updateResult: 'Success' }
+
+  } catch (error) {
+    throw error
+  }
+}
+
 export const boardService = {
   createNew,
-  getDetails
+  getDetails,
+  update,
+  moveCardToDiffentColumns
 }

@@ -20,6 +20,8 @@ const COLUMN_COLLECTION_SCHEMA = Joi.object({
   _destroy: Joi.boolean().default(false)
 })
 
+const INVALID_UPDATE_FIELD = ['_id', 'boardid', 'createdAt']
+
 const validateBeforeCreate = async (data) => {
   return await COLUMN_COLLECTION_SCHEMA.validateAsync(data, { abortEarly: false })
 }
@@ -54,19 +56,10 @@ const pushCardOrderIds = async (card) => {
       { returnDocument: ReturnDocument.After }
     )
 
-    return result.value
-  } catch (error) { throw new Error(error) }
-}
-
-
-const deleteOneById = async (columnId) => {
-  try {
-    const result = await GET_DB().collection(COLUMN_COLLECTION_NAME).deleteOne({
-      _id: new ObjectId(columnId)
-    })
     return result
   } catch (error) { throw new Error(error) }
 }
+
 
 const getDetails = async (id) => {
   try {
@@ -92,12 +85,34 @@ const getDetails = async (id) => {
   } catch (error) { throw new Error(error) }
 }
 
+const update = async (columnId, updateData) => {
+  try {
+    Object.keys(updateData).forEach(fieldName => {
+      if (INVALID_UPDATE_FIELD.includes(fieldName)) {
+        delete updateData[fieldName]
+      }
+    })
+
+    if (updateData.cardOrderIds) {
+      updateData.cardOrderIds = updateData.cardOrderIds.map(_id => (new ObjectId(_id)))
+    }
+
+    const result = await GET_DB().collection(COLUMN_COLLECTION_NAME).findOneAndUpdate(
+      { _id: new ObjectId(columnId) },
+      { $set: updateData },
+      { returnDocument: ReturnDocument.After } // Trả về kết quả mới sau khi cập nhật
+    )
+
+    return result
+  } catch (error) { throw new Error(error) }
+}
+
 export const columnModel = {
   COLUMN_COLLECTION_NAME,
   COLUMN_COLLECTION_SCHEMA,
   createNew,
   findOneById,
   pushCardOrderIds,
-  deleteOneById,
-  getDetails
+  getDetails,
+  update
 }
