@@ -10,8 +10,13 @@ const isAuthorized = async (req, res, next) => {
 
   // Nếu như cái clientAccessToken không tồn tại thì trả về lỗi
   if (!clientAccessToken) {
-    next(new ApiError(StatusCodes.UNAUTHORIZED, 'Unauthorized! (token not found)'))
-    return
+    // NẾU NHƯ không có accessToken (do bị trình duyệt tự xoá vì hết hạn maxAge)
+    // NHƯNG CÒN refreshToken -> Trả về 410 (GONE) để frontend biết gọi /refreshToken
+    if (req.cookies?.refreshToken) {
+      return next(new ApiError(StatusCodes.GONE, 'Need to refresh token'))
+    }
+
+    return next(new ApiError(StatusCodes.UNAUTHORIZED, 'Unauthorized! (token not found)'))
   }
 
   try {
