@@ -8,6 +8,7 @@ import { WEBSITE_DOMAIN } from '~/utils/constants'
 import { BrevoProvider } from '~/providers/BrevoProvider'
 import { env } from '~/config/environment'
 import { JwtProvider } from '~/providers/JwtProvider'
+import { cloudinaryProvider } from '~/providers/CloudinaryProvider'
 
 const createNew = async (reqBody) => {
   // kiểm tra xem email đã tồn tại trong hệ thống hay chưa
@@ -112,8 +113,7 @@ const refreshToken = async (clientRefreshToken) => {
     // Tạo access token mới
     const accessToken = await JwtProvider.generateToken(
       userInfo,
-      env.ACCESS_TOKEN_SECRET_SIGNATURE,
-      5
+      env.ACCESS_TOKEN_SECRET_SIGNATURE
       // env.ACCESS_TOKEN_LIFE
     )
 
@@ -123,9 +123,45 @@ const refreshToken = async (clientRefreshToken) => {
     throw new Error(error) }
 }
 
+const update = async (userId, reqBody, userAvatarFile) => {
+  // Kiểm tra cho chắc chắn
+  const existUser = await userModel.findOneById(userId)
+  if (!existUser) throw new ApiError(StatusCodes.NOT_ACCEPTABLE, 'Accouunt not found')
+  if (!existUser.isActive) throw new ApiError(StatusCodes.NOT_ACCEPTABLE, 'Your account is not active!')
+  // Khởi tạo kết quả updated User ban đầu
+  let updatedUser = {}
+
+  // Trường hợp change password
+  if (reqBody.current_password && reqBody.new_password) {
+    // kiểm tra xem currenPassword có đúng không
+    if (!bcriptjs.compareSync(reqBody.current_password, existUser.password)) {
+      throw new ApiError(StatusCodes.NOT_ACCEPTABLE, 'Your current password is incorrect!')
+    }
+    // Nếu current password dúng thì add 1 mk mới rồi update lại vào database
+    updatedUser = await userModel.update(existUser._id, {
+      password: bcriptjs.hashSync(reqBody.new_password, 8)
+    })
+  } else if (userAvatarFile) {
+    // Truong hợp upload file lên cloud
+    const uploadResult = await cloudinaryProvider.streamUpload(userAvatarFile.buffer, 'users')
+    console.log('uploadResult', uploadResult)
+
+    // Lưu lại url ảnh vào database
+    updatedUser = await userModel.update(existUser._id, {
+      avatar: uploadResult.secure_url
+    })
+  } else {
+    // Trường hợp update các thông tin chung ví dụ như displayName
+    updatedUser = await userModel.update(existUser._id, reqBody)
+  }
+
+  return pickUser(updatedUser)
+}
+
 export const userService = {
   createNew,
   verifyAccount,
   login,
-  refreshToken
+  refreshToken,
+  update
 }
