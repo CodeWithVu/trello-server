@@ -91,7 +91,7 @@ const login = async (reqBody) => {
   const refreshToken = await JwtProvider.generateToken(
     userInfo,
     env.REFRESH_TOKEN_SECRET_SIGNATURE,
-    env.ACCESS_TOKEN_LIFE
+    env.REFRESH_TOKEN_LIFE
   )
 
   // Trả về thông tin user kèm theo 2 token vừa tạo
@@ -99,29 +99,27 @@ const login = async (reqBody) => {
 }
 
 const refreshToken = async (clientRefreshToken) => {
-  try {
-    // Verify / giải mã cái refresh token xem có hợp lệ không
-    const refreshTokenDecoded = await JwtProvider.verifyToken(
-      clientRefreshToken,
-      env.REFRESH_TOKEN_SECRET_SIGNATURE )
+  // Verify / giải mã cái refresh token xem có hợp lệ không
+  const refreshTokenDecoded = await JwtProvider.verifyToken(
+    clientRefreshToken,
+    env.REFRESH_TOKEN_SECRET_SIGNATURE
+  )
 
-    const userInfo = {
-      _id: refreshTokenDecoded._id,
-      email: refreshTokenDecoded.email
-    }
+  const userInfo = {
+    _id: refreshTokenDecoded._id,
+    email: refreshTokenDecoded.email
+  }
 
-    // Tạo access token mới
-    const accessToken = await JwtProvider.generateToken(
-      userInfo,
-      env.ACCESS_TOKEN_SECRET_SIGNATURE
-      // env.ACCESS_TOKEN_LIFE
-    )
+  // Tạo access token mới
+  const accessToken = await JwtProvider.generateToken(
+    userInfo,
+    env.ACCESS_TOKEN_SECRET_SIGNATURE,
+    env.ACCESS_TOKEN_LIFE
+  )
 
-    return { accessToken }
-
-  } catch (error) {
-    throw new Error(error) }
+  return { accessToken }
 }
+
 
 const update = async (userId, reqBody, userAvatarFile) => {
   // Kiểm tra cho chắc chắn
@@ -144,7 +142,6 @@ const update = async (userId, reqBody, userAvatarFile) => {
   } else if (userAvatarFile) {
     // Truong hợp upload file lên cloud
     const uploadResult = await cloudinaryProvider.streamUpload(userAvatarFile.buffer, 'users')
-    console.log('uploadResult', uploadResult)
 
     // Lưu lại url ảnh vào database
     updatedUser = await userModel.update(existUser._id, {

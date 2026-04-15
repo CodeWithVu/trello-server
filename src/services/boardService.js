@@ -5,8 +5,9 @@ import { cardModel } from '~/models/cardModel'
 import ApiError from '~/utils/ApiErrors'
 import { StatusCodes } from 'http-status-codes'
 import { cloneDeep } from 'lodash'
+import { DEFAULT_PAGE, DEFAULT_ITEMS_PER_PAGE } from '~/utils/constants'
 
-const createNew = async ( reqBody ) => {
+const createNew = async ( userId, reqBody ) => {
   // eslint-disable-next-line no-useless-catch
   try {
     // Xử lý logic dữ liệu
@@ -15,7 +16,7 @@ const createNew = async ( reqBody ) => {
       slug: slugify(reqBody.title)
     }
     //Gọi tới tầng model để xử lý lưu bản ghi vào database
-    const createdBoard = await boardModel.createNew(newBoard)
+    const createdBoard = await boardModel.createNew(userId, newBoard)
     // console.log(createdBoard)
 
     // Lấy bản ghi board sau khi gọi
@@ -28,10 +29,10 @@ const createNew = async ( reqBody ) => {
   }
 }
 
-const getDetails = async ( boardId ) => {
+const getDetails = async ( userId, boardId ) => {
   // eslint-disable-next-line no-useless-catch
   try {
-    const board = await boardModel.getDetails(boardId)
+    const board = await boardModel.getDetails(userId, boardId)
     if (!board) {
       throw new ApiError(StatusCodes.NOT_FOUND, 'Board not found')
     }
@@ -98,9 +99,22 @@ const moveCardToDiffentColumns = async ( reqBody ) => {
   }
 }
 
+const getBoards = async (userId, page, itemsPerPage) => {
+  // eslint-disable-next-line no-useless-catch
+  try {
+    if (!page) page = DEFAULT_PAGE
+    if (!itemsPerPage) itemsPerPage = DEFAULT_ITEMS_PER_PAGE
+
+    const results = await boardModel.getBoards(userId, parseInt(page, 10), parseInt(itemsPerPage, 10))
+
+    return results
+  } catch (error) { throw error }
+}
+
 export const boardService = {
   createNew,
   getDetails,
   update,
-  moveCardToDiffentColumns
+  moveCardToDiffentColumns,
+  getBoards
 }

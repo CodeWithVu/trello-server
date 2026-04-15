@@ -4,8 +4,10 @@ import { boardService } from '~/services/boardService'
 
 const createNew = async (req, res, next) => {
   try {
+    const userId = req.jwtDecoded._id
+
     // Điều hướng dữ liệu đến tầng service
-    const createdBoard = await boardService.createNew(req.body)
+    const createdBoard = await boardService.createNew(userId, req.body)
 
     // Có kết quả thì trả về phía client
     res.status(StatusCodes.CREATED).json(createdBoard)
@@ -16,8 +18,9 @@ const createNew = async (req, res, next) => {
 
 const getDetails = async (req, res, next) => {
   try {
+    const userId = req.jwtDecoded._id
     const boardId = req.params.id
-    const board = await boardService.getDetails(boardId)
+    const board = await boardService.getDetails(userId, boardId)
 
     // Có kết quả thì trả về phía client
     res.status(StatusCodes.OK).json(board)
@@ -49,9 +52,23 @@ const moveCardToDiffentColumns = async (req, res, next) => {
   }
 }
 
+const getBoards = async (req, res, next) => {
+  try {
+    const userId = req.jwtDecoded._id
+
+    const { page, itemsPerPage } = req.query
+    const results = await boardService.getBoards(userId, page, itemsPerPage)
+
+    res.status(StatusCodes.OK).json(results)
+  } catch (error) {
+    next(error)
+  }
+}
+
 export const boardController = {
   createNew,
   getDetails,
   update,
-  moveCardToDiffentColumns
+  moveCardToDiffentColumns,
+  getBoards
 }

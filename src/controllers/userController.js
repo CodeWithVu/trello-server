@@ -66,15 +66,17 @@ const logout = async (req, res, next) => {
 const refreshToken = async (req, res, next) => {
   try {
     const result = await userService.refreshToken(req.cookies?.refreshToken)
+    const isProduction = env.BUILD_MODE === 'production'
     res.cookie('accessToken', result.accessToken, {
       httpOnly: true,
-      secure: true,
-      sameSite: 'none',
-      maxAge: ms('14 days')
+      secure: isProduction,
+      sameSite: isProduction ? 'none' : 'lax',
+      path: '/',
+      maxAge: ms(env.ACCESS_TOKEN_LIFE || '1h')
     })
     res.status(StatusCodes.OK).json(result)
   } catch (error) {
-    next (new ApiError(StatusCodes.FORBIDDEN, 'Please Sign in: (Error from refresh Token'))
+    next(new ApiError(StatusCodes.FORBIDDEN, 'Please Sign in: (Error from refresh Token)'))
   }
 }
 
