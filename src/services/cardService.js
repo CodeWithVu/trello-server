@@ -1,5 +1,6 @@
 import { cardModel } from '~/models/cardModel'
 import { columnModel } from '~/models/columnModel'
+import { cloudinaryProvider } from '~/providers/CloudinaryProvider'
 
 const createNew = async ( reqBody ) => {
   // eslint-disable-next-line no-useless-catch
@@ -20,13 +21,25 @@ const createNew = async ( reqBody ) => {
   }
 }
 
-const update = async (cardId, reqBody) => {
+const update = async (cardId, reqBody, cardCoverFile) => {
   try {
     const updateData = {
       ...reqBody,
       updatedAt: Date.now()
     }
-    const updatedCard = await cardModel.update(cardId, updateData)
+
+    let updatedCard = {}
+
+    if (cardCoverFile) {
+      const uploadResult = await cloudinaryProvider.streamUpload(cardCoverFile.buffer, 'card-covers')
+      updatedCard = await cardModel.update(cardId, {
+        cover: uploadResult.secure_url
+      })
+    } else {
+      // cac truong hop update chung nhu title, description
+      updatedCard = await cardModel.update(cardId, updateData)
+    }
+
 
     return updatedCard
   } catch (error) { throw new Error(error) }
