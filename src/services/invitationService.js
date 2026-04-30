@@ -71,9 +71,48 @@ const getInvitations = async (userId) => {
   } catch (error) { throw error }
 }
 
+const updateBoardInvitation = async (userId, invitationId, status) => {
+  // eslint-disable-next-line no-useless-catch
+  try {
+    const getInvitation = await invitationModel.findOneById(invitationId)
+    if (!getInvitation) throw new ApiError(StatusCodes.NOT_FOUND, 'Invitation not found!')
+
+    const boardId = getInvitation.boardInvitation.boardId
+    const getBoard = await boardModel.findOneById(boardId)
+    if (!getBoard) throw new ApiError(StatusCodes.NOT_FOUND, 'Board not found')
+    // Kiểm tra xem nếu status là ACCEPTED join BOARD mà cái thằng user (invitee) đã là owner hoặc member của board rồi thì trả về
+    // thông báo lỗi luôn
+    // Note: memberIds và ownerIds của board đang có kiểu dữ liệu ObjectId nên cho về string hết để check
+    const boardOwnerAndMemberIds = [...getBoard.ownerIds, ...getBoard.memberIds].toString()
+    if (status === BOARD_INVITATION_STATUS.ACCEPTED && boardOwnerAndMemberIds.includes(userId)) {
+      throw new ApiError(StatusCodes.NOT_ACCEPTABLE, 'You have already joined this board!')
+    }
+
+    // Tạo dữ liệu để update bản ghi invitation
+    const updateData = {
+      boardInvitation: {
+        ...getInvitation.boardInvitation,
+        status: status
+      }
+    }
+
+    // BƯớc 1: cập nhật status trong bản ghi Invitation
+    const updatedInvitation = await invitationModel.update(invitationId, updateData)
+
+    // Bước 2: nếu trường hợp accept một lời mời thành công, thì cần ghi thêm thông tin userId vào bản ghi memberIds trong collection Board
+    if (updatedInvitation.boardInvitation.status === BOARD_INVITATION_STATUS.ACCEPTED) {
+      await boardModel.pushMemberIds(boardId, userId)
+    }
+
+    return updatedInvitation
+
+  } catch (error) { throw error }
+}
+
 
 export const invitationService = {
   createNewBoardInvitation,
-  getInvitations
+  getInvitations,
+  updateBoardInvitation
 }
 

@@ -185,7 +185,6 @@ const getBoards = async (userId, page, itemsPerPage) => {
       { collation: { locale: 'en' } }
     ).toArray()
 
-    console.log('query', query)
 
     const res = query[0]
 
@@ -194,6 +193,18 @@ const getBoards = async (userId, page, itemsPerPage) => {
       totalBoards: res.queryTotalBoards[0]?.countedAllBoards
     }
 
+  } catch (error) { throw new Error(error) }
+}
+
+const pushMemberIds = async (boardId, userId) => {
+  try {
+    const result = await GET_DB().collection(BOARD_COLLECTION_NAME).findOneAndUpdate(
+      { _id: new ObjectId(boardId) },
+      { $push: { memberIds: new ObjectId(userId) } },
+      { returnDocument: ReturnDocument.After }
+    )
+
+    return result
   } catch (error) { throw new Error(error) }
 }
 
@@ -206,6 +217,7 @@ export const boardModel = {
   pushColumnOrderIds,
   update,
   pullColumnOrderIds,
-  getBoards
+  getBoards,
+  pushMemberIds
 }
 
