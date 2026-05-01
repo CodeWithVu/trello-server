@@ -152,7 +152,7 @@ const update = async (boardId, updateData) => {
   } catch (error) { throw new Error(error) }
 }
 
-const getBoards = async (userId, page, itemsPerPage) => {
+const getBoards = async (userId, page, itemsPerPage, queryFilters) => {
   try {
     const queryConditions = [
       // Điều kiên 1: Board chưa bị xóa
@@ -163,6 +163,17 @@ const getBoards = async (userId, page, itemsPerPage) => {
         { memberIds: { $all: [new ObjectId(userId)] } }
       ] }
     ]
+
+    // xử lý queryfilters cho từng trường hợp searchBoard
+    if (queryFilters) {
+      Object.keys(queryFilters).forEach(key => {
+        // có phân biệt chữ hoa chữ thường
+        // queryConditions.push({ [key]: { $regex: queryFilters[key] } })
+
+        // ko phân biệt chữ hoa thường
+        queryConditions.push({ [key]: { $regex:  new RegExp(queryFilters[key], 'i') } })
+      })
+    }
 
     const query = await GET_DB().collection(BOARD_COLLECTION_NAME).aggregate(
       [
