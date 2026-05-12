@@ -19,6 +19,8 @@ const BOARD_COLLECTION_SCHEMA = Joi.object({
   // Nhunng admin của board
   ownerIds: Joi.array().items(Joi.string().pattern(OBJECT_ID_RULE).message(OBJECT_ID_RULE_MESSAGE)).default([]),
   // Những thành viên của board
+  backgroundImage: Joi.string().default(null),
+  backgroundBrightness: Joi.string().valid('light', 'dark').default('dark'),
   memberIds: Joi.array().items(Joi.string().pattern(OBJECT_ID_RULE).message(OBJECT_ID_RULE_MESSAGE)).default([]),
   createdAt: Joi.date().timestamp('javascript').default(Date.now),
   updatedAt: Joi.date().timestamp('javascript').default(null),
@@ -42,7 +44,7 @@ const createNew = async (userId, data) => {
 
     const createdBoard = await GET_DB().collection(BOARD_COLLECTION_NAME).insertOne(newBoardtoAdd)
     return createdBoard
-  } catch (error) { throw new Error(error)}
+  } catch (error) { throw new Error(error) }
 }
 
 const findOneById = async (boardId) => {
@@ -51,7 +53,7 @@ const findOneById = async (boardId) => {
       _id: new ObjectId(boardId)
     })
     return result
-  } catch (error) { throw new Error(error)}
+  } catch (error) { throw new Error(error) }
 }
 
 const getDetails = async (userId, boardId) => {
@@ -59,26 +61,32 @@ const getDetails = async (userId, boardId) => {
     const queryConditions = [
       { _id: new ObjectId(boardId) },
       { _destroy: false },
-      { $or: [
-        { ownerIds: { $all: [new ObjectId(userId)] } },
-        { memberIds: { $all: [new ObjectId(userId)] } }
-      ] }
+      {
+        $or: [
+          { ownerIds: { $all: [new ObjectId(userId)] } },
+          { memberIds: { $all: [new ObjectId(userId)] } }
+        ]
+      }
     ]
 
     const result = await GET_DB().collection(BOARD_COLLECTION_NAME).aggregate([
       { $match: { $and: queryConditions } },
-      { $lookup: {
-        from: columnModel.COLUMN_COLLECTION_NAME,
-        localField: '_id',
-        foreignField: 'boardId',
-        as: 'columns'
-      } },
-      { $lookup: {
-        from: cardModel.CARD_COLLECTION_NAME,
-        localField: '_id',
-        foreignField: 'boardId',
-        as: 'cards'
-      } },
+      {
+        $lookup: {
+          from: columnModel.COLUMN_COLLECTION_NAME,
+          localField: '_id',
+          foreignField: 'boardId',
+          as: 'columns'
+        }
+      },
+      {
+        $lookup: {
+          from: cardModel.CARD_COLLECTION_NAME,
+          localField: '_id',
+          foreignField: 'boardId',
+          as: 'cards'
+        }
+      },
       {
         $lookup: {
           from: userModel.USER_COLLECTION_NAME,
@@ -158,10 +166,12 @@ const getBoards = async (userId, page, itemsPerPage, queryFilters) => {
       // Điều kiên 1: Board chưa bị xóa
       { _destroy: false },
       // Điều kiên 2: userId thực hiện query phải thuộc vào một trong 2 mảng ownerIds hoặc memberIds, sử dụng $all của mongodb
-      { $or: [
-        { ownerIds: { $all: [new ObjectId(userId)] } },
-        { memberIds: { $all: [new ObjectId(userId)] } }
-      ] }
+      {
+        $or: [
+          { ownerIds: { $all: [new ObjectId(userId)] } },
+          { memberIds: { $all: [new ObjectId(userId)] } }
+        ]
+      }
     ]
 
     // xử lý queryfilters cho từng trường hợp searchBoard
@@ -171,7 +181,7 @@ const getBoards = async (userId, page, itemsPerPage, queryFilters) => {
         // queryConditions.push({ [key]: { $regex: queryFilters[key] } })
 
         // ko phân biệt chữ hoa thường
-        queryConditions.push({ [key]: { $regex:  new RegExp(queryFilters[key], 'i') } })
+        queryConditions.push({ [key]: { $regex: new RegExp(queryFilters[key], 'i') } })
       })
     }
 
@@ -181,16 +191,18 @@ const getBoards = async (userId, page, itemsPerPage, queryFilters) => {
         // sort title của board theo A-Z (mặc định B hoa đứng trước a thường)
         { $sort: { title: 1 } },
         // để xử lý nhiều luồng trong một query
-        { $facet: {
-          // Luồng 1: query Boards
-          'queryBoards': [
-            { $skip: pagingSkipValue(page, itemsPerPage) }, //Bỏ qua số lượng bản ghi của những page trước đó
-            { $limit: itemsPerPage } // Giới hạn tối đa số lượng bản ghi số lượng trả về trên 1 page
-          ],
+        {
+          $facet: {
+            // Luồng 1: query Boards
+            'queryBoards': [
+              { $skip: pagingSkipValue(page, itemsPerPage) }, //Bỏ qua số lượng bản ghi của những page trước đó
+              { $limit: itemsPerPage } // Giới hạn tối đa số lượng bản ghi số lượng trả về trên 1 page
+            ],
 
-          // Luồng 2: Query đến tổng số lượng bản ghi board trong database và trả về vào biến countedAllBoards
-          'queryTotalBoards': [{ $count: 'countedAllBoards' }]
-        } }
+            // Luồng 2: Query đến tổng số lượng bản ghi board trong database và trả về vào biến countedAllBoards
+            'queryTotalBoards': [{ $count: 'countedAllBoards' }]
+          }
+        }
       ],
       // Khai báo thêm thuộc tính collection locale 'en' để fix vụ chữ B hoa và a thường ở trên
       { collation: { locale: 'en' } }

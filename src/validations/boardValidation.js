@@ -31,7 +31,9 @@ const update = async (req, res, next) => {
     type: Joi.string().valid(BOARD_TYPES.PUBLIC, BOARD_TYPES.PRIVATE),
     columnOrderIds: Joi.array().items(
       Joi.string().pattern(OBJECT_ID_RULE).message(OBJECT_ID_RULE_MESSAGE)
-    )
+    ),
+    backgroundBrightness: Joi.string().optional(),
+    backgroundImage: Joi.string().optional()
   })
 
   try {
