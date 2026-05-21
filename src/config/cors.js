@@ -10,6 +10,11 @@ export const corsOptions = {
       return callback(null, true)
     }
 
+    // Cho phép các request không có Origin (same-origin hoặc non-browser)
+    if (!origin) {
+      return callback(null, true)
+    }
+
     //env.BUILD_MODE = production
 
     // Kiểm tra xem origin có phải là domain được chấp nhận hay không
