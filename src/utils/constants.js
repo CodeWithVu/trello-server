@@ -2,7 +2,7 @@ import { env } from '~/config/environment'
 
 export const WHITELIST_DOMAINS = [
   // 'http://localhost:5173' //Không cần nữa vì file cors.js đã luôn cho môi trường dev
-  'https://trello-six-xi.vercel.app'
+  'https://trello-clone-todo.vercel.app'
 ]
 
 export const BOARD_TYPES = {
