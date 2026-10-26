@@ -1,5 +1,4 @@
 /* eslint-disable no-console */
-/* eslint-disable no-unused-vars */
 import express from 'express'
 import exitHook from 'async-exit-hook'
 import { CONNECT_DB, CLOSE_DB } from '~/config/mongodb'
@@ -12,6 +11,8 @@ import cookieParser from 'cookie-parser'
 import socketIo from 'socket.io'
 import http from 'http'
 import { inviteUserToBoardSocket } from './sockets/inviteUserToBoardSocket'
+
+import { setupSwagger } from '~/config/swagger'
 
 const START_SERVER = () => {
   const app = express()
@@ -28,6 +29,9 @@ const START_SERVER = () => {
   app.use(cors(corsOptions))
 
   app.use(express.json())
+
+  // Cấu hình tài liệu Swagger API
+  setupSwagger(app)
 
   app.use('/v1', APIs_V1)
 
@@ -46,13 +50,14 @@ const START_SERVER = () => {
   if (env.BUILD_MODE === 'production') {
     // dùng server thay vì app.listen là vì server bao gồm express app và đã config socket.io
     server.listen(process.env.PORT, () => {
-    // eslint-disable-next-line no-console
       console.log(`Hello ${env.AUTHOR} I am running at Port: ${process.env.PORT}/`)
+      console.log(`Swagger Docs available at: ${process.env.PORT}/api-docs`)
     })
   } else {
     server.listen(env.LOCAL_DEV_APP_PORT, env.LOCAL_DEV_APP_HOST, () => {
-    // eslint-disable-next-line no-console
-      console.log(`Hello ${env.AUTHOR} I am running at ${ env.LOCAL_DEV_APP_HOST }:${ env.LOCAL_DEV_APP_PORT }/`)})
+      console.log(`Hello ${env.AUTHOR} I am running at http://${ env.LOCAL_DEV_APP_HOST }:${ env.LOCAL_DEV_APP_PORT }/`)
+      console.log(`Swagger Docs available at: http://${ env.LOCAL_DEV_APP_HOST }:${ env.LOCAL_DEV_APP_PORT }/api-docs`)
+    })
   }
 
   exitHook((done) => {

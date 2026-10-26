@@ -17,8 +17,8 @@ export const corsOptions = {
 
     //env.BUILD_MODE = production
 
-    // Kiểm tra xem origin có phải là domain được chấp nhận hay không
-    if (WHITELIST_DOMAINS.includes(origin)) {
+    // Kiểm tra xem origin có phải là domain được chấp nhận hay không (bao gồm các subdomain onrender.com)
+    if (WHITELIST_DOMAINS.includes(origin) || origin.endsWith('.onrender.com')) {
       return callback(null, true)
     }
 

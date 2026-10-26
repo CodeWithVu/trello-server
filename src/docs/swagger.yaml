@@ -1,0 +1,862 @@
+openapi: 3.0.0
+info:
+  title: Trello Clone API
+  description: |
+    Tài liệu RESTful API cho ứng dụng Trello MERN Stack.
+    
+    ### Cơ chế xác thực (Authentication)
+    Hệ thống sử dụng **JWT lưu trong HttpOnly Cookie**:
+    - `accessToken`: Lưu trong cookie, dùng để xác thực các request cần quyền.
+    - `refreshToken`: Lưu trong cookie, dùng để cấp lại `accessToken` khi hết hạn.
+    
+    > **Lưu ý khi test trên Swagger UI**: 
+    > Sau khi gọi API `/users/login` thành công, trình duyệt sẽ tự động lưu Cookie `accessToken`. Các API yêu cầu xác thực bên dưới sẽ tự động gửi kèm cookie này nếu chọn `withCredentials: true`.
+  version: 1.0.0
+  contact:
+    name: VuNguyenDev
+    email: vu.nguyenanhdn@gmail.com
+
+servers:
+  - url: http://localhost:8017/v1
+    description: Local Development Server (/v1)
+  - url: https://trello-api.onrender.com/v1
+    description: Production Server (/v1)
+
+tags:
+  - name: System
+    description: Kiểm tra hệ thống
+  - name: Users
+    description: Quản lý người dùng, xác thực, đăng nhập/đăng xuất
+  - name: Boards
+    description: Quản lý bảng (Boards) và kéo thả thẻ
+  - name: Columns
+    description: Quản lý danh sách cột (Columns)
+  - name: Cards
+    description: Quản lý thẻ việc (Cards), bình luận, ảnh bìa
+  - name: Invitations
+    description: Quản lý lời mời tham gia Board
+
+components:
+  securitySchemes:
+    cookieAuth:
+      type: apiKey
+      in: cookie
+      name: accessToken
+      description: JWT access token được lưu trong Cookie của trình duyệt.
+  schemas:
+    ErrorResponse:
+      type: object
+      properties:
+        statusCode:
+          type: integer
+          example: 422
+        message:
+          type: string
+          example: "Validation error description"
+        stack:
+          type: string
+
+    User:
+      type: object
+      properties:
+        _id:
+          type: string
+          example: 64bfa1e94819d9b68bc91122
+        email:
+          type: string
+          example: user@example.com
+        username:
+          type: string
+          example: user
+        displayName:
+          type: string
+          example: Nguyen Van A
+        avatar:
+          type: string
+          example: https://res.cloudinary.com/.../avatar.jpg
+        role:
+          type: string
+          example: client
+        isActive:
+          type: boolean
+          example: true
+
+    Board:
+      type: object
+      properties:
+        _id:
+          type: string
+          example: 6500abc1234567890abcdef1
+        title:
+          type: string
+          example: "Sprint Planning"
+        description:
+          type: string
+          example: "Bảng quản lý công việc sprint"
+        type:
+          type: string
+          enum: [public, private]
+          example: public
+        ownerIds:
+          type: array
+          items:
+            type: string
+        memberIds:
+          type: array
+          items:
+            type: string
+        columnOrderIds:
+          type: array
+          items:
+            type: string
+        columns:
+          type: array
+          items:
+            $ref: '#/components/schemas/Column'
+
+    Column:
+      type: object
+      properties:
+        _id:
+          type: string
+          example: 6500abc1234567890abcdef2
+        boardId:
+          type: string
+          example: 6500abc1234567890abcdef1
+        title:
+          type: string
+          example: "To Do"
+        cardOrderIds:
+          type: array
+          items:
+            type: string
+        cards:
+          type: array
+          items:
+            $ref: '#/components/schemas/Card'
+
+    Card:
+      type: object
+      properties:
+        _id:
+          type: string
+          example: 6500abc1234567890abcdef3
+        boardId:
+          type: string
+          example: 6500abc1234567890abcdef1
+        columnId:
+          type: string
+          example: 6500abc1234567890abcdef2
+        title:
+          type: string
+          example: "Thiết kế giao diện Login"
+        description:
+          type: string
+          example: "Sử dụng Figma để thiết kế"
+        cover:
+          type: string
+          example: https://res.cloudinary.com/.../cover.jpg
+        memberIds:
+          type: array
+          items:
+            type: string
+        comments:
+          type: array
+          items:
+            type: object
+
+    Invitation:
+      type: object
+      properties:
+        _id:
+          type: string
+          example: 6500abc1234567890abcdef4
+        inviterId:
+          type: string
+        inviteeId:
+          type: string
+        type:
+          type: string
+          example: BOARD_INVITATION
+        boardInvitation:
+          type: object
+          properties:
+            boardId:
+              type: string
+            status:
+              type: string
+              example: PENDING
+
+paths:
+  # =========================================================================
+  # SYSTEM
+  # =========================================================================
+  /status:
+    get:
+      tags:
+        - System
+      summary: Kiểm tra trạng thái hoạt động của API
+      responses:
+        200:
+          description: API sẵn sàng hoạt động
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: APIs V1 are ready to use
+
+  # =========================================================================
+  # USERS
+  # =========================================================================
+  /users/register:
+    post:
+      tags:
+        - Users
+      summary: Đăng ký tài khoản người dùng mới
+      description: Tạo tài khoản mới và gửi email xác thực tài khoản qua Brevo.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email:
+                  type: string
+                  example: testuser@example.com
+                password:
+                  type: string
+                  example: Password123@
+      responses:
+        201:
+          description: Đăng ký thành công, vui lòng xác thực email
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        422:
+          description: Dữ liệu không hợp lệ (sai định dạng email, mật khẩu không đủ độ mạnh)
+
+  /users/verify:
+    put:
+      tags:
+        - Users
+      summary: Xác thực tài khoản bằng email và token (PUT)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, token]
+              properties:
+                email:
+                  type: string
+                  example: testuser@example.com
+                token:
+                  type: string
+                  example: "9a2f1b4c"
+      responses:
+        200:
+          description: Xác thực tài khoản thành công
+        422:
+          description: Token hoặc email không hợp lệ
+    post:
+      tags:
+        - Users
+      summary: Xác thực tài khoản bằng email và token (POST)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, token]
+              properties:
+                email:
+                  type: string
+                  example: testuser@example.com
+                token:
+                  type: string
+                  example: "9a2f1b4c"
+      responses:
+        200:
+          description: Xác thực tài khoản thành công
+
+  /users/login:
+    post:
+      tags:
+        - Users
+      summary: Đăng nhập
+      description: Đăng nhập bằng email và password. Trả về thông tin user và tự động set Cookie `accessToken` + `refreshToken`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email:
+                  type: string
+                  example: testuser@example.com
+                password:
+                  type: string
+                  example: Password123@
+      responses:
+        200:
+          description: Đăng nhập thành công, Cookie đã được thiết lập
+          headers:
+            Set-Cookie:
+              schema:
+                type: string
+                example: accessToken=abc...; Path=/; HttpOnly
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  _id:
+                    type: string
+                  email:
+                    type: string
+                  username:
+                    type: string
+                  displayName:
+                    type: string
+                  avatar:
+                    type: string
+                  accessToken:
+                    type: string
+                  refreshToken:
+                    type: string
+        422:
+          description: Sai email hoặc mật khẩu
+
+  /users/logout:
+    delete:
+      tags:
+        - Users
+      summary: Đăng xuất
+      description: Xóa `accessToken` và `refreshToken` khỏi Cookie.
+      responses:
+        200:
+          description: Đăng xuất thành công
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  loggedOut:
+                    type: boolean
+                    example: true
+
+  /users/refresh_token:
+    get:
+      tags:
+        - Users
+      summary: Cấp lại accessToken mới bằng refreshToken
+      description: Đọc `refreshToken` từ Cookie để sinh `accessToken` mới.
+      responses:
+        200:
+          description: Cấp lại token thành công
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  accessToken:
+                    type: string
+        401:
+          description: Refresh token không hợp lệ
+
+  /users/update:
+    put:
+      tags:
+        - Users
+      summary: Cập nhật thông tin tài khoản hoặc đổi mật khẩu / avatar
+      security:
+        - cookieAuth: []
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                displayName:
+                  type: string
+                  example: "Nguyễn Văn B"
+                current_password:
+                  type: string
+                  example: "OldPassword123@"
+                new_password:
+                  type: string
+                  example: "NewPassword123@"
+                avatar:
+                  type: string
+                  format: binary
+                  description: File ảnh avatar upload lên Cloudinary
+      responses:
+        200:
+          description: Cập nhật thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        401:
+          description: Chưa đăng nhập hoặc token hết hạn
+
+  # =========================================================================
+  # BOARDS
+  # =========================================================================
+  /boards:
+    get:
+      tags:
+        - Boards
+      summary: Lấy danh sách Boards có phân trang và tìm kiếm
+      security:
+        - cookieAuth: []
+      parameters:
+        - in: query
+          name: page
+          schema:
+            type: integer
+            default: 1
+          description: Trang hiện tại
+        - in: query
+          name: itemsPerPage
+          schema:
+            type: integer
+            default: 12
+          description: Số item mỗi trang
+        - in: query
+          name: q
+          schema:
+            type: object
+          description: Điều kiện tìm kiếm (vd title)
+      responses:
+        200:
+          description: Danh sách boards
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  boards:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Board'
+                  totalBoards:
+                    type: integer
+                    example: 25
+    post:
+      tags:
+        - Boards
+      summary: Tạo mới một Board
+      security:
+        - cookieAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [title, description, type]
+              properties:
+                title:
+                  type: string
+                  example: "Dự án Website E-commerce"
+                description:
+                  type: string
+                  example: "Quản lý tiến độ phát triển website"
+                type:
+                  type: string
+                  enum: [public, private]
+                  example: public
+      responses:
+        201:
+          description: Tạo board thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Board'
+
+  /boards/{id}:
+    get:
+      tags:
+        - Boards
+      summary: Lấy thông tin chi tiết của một Board (bao gồm Column và Card)
+      security:
+        - cookieAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+          description: Board ID (MongoDB ObjectId)
+      responses:
+        200:
+          description: Chi tiết board
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Board'
+        404:
+          description: Không tìm thấy board
+    put:
+      tags:
+        - Boards
+      summary: Cập nhật thông tin Board (tiêu đề, thứ tự cột, ảnh nền)
+      security:
+        - cookieAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+          description: Board ID
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                title:
+                  type: string
+                  example: "Dự án Website E-commerce v2"
+                description:
+                  type: string
+                  example: "Mô tả mới"
+                type:
+                  type: string
+                  enum: [public, private]
+                columnOrderIds:
+                  type: array
+                  items:
+                    type: string
+                backgroundBrightness:
+                  type: string
+                backgroundImage:
+                  type: string
+      responses:
+        200:
+          description: Cập nhật thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Board'
+
+  /boards/supports/moving_cards:
+    put:
+      tags:
+        - Boards
+      summary: Di chuyển Card giữa các Column khác nhau
+      security:
+        - cookieAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [currentCardId, prevColumnId, prevCardOrderIds, nextColumnId, nextCardOrderIds]
+              properties:
+                currentCardId:
+                  type: string
+                  example: 6500abc1234567890abcdef3
+                prevColumnId:
+                  type: string
+                  example: 6500abc1234567890abcdef2
+                prevCardOrderIds:
+                  type: array
+                  items:
+                    type: string
+                  example: ["6500abc1234567890abcdef4"]
+                nextColumnId:
+                  type: string
+                  example: 6500abc1234567890abcdef5
+                nextCardOrderIds:
+                  type: array
+                  items:
+                    type: string
+                  example: ["6500abc1234567890abcdef3", "6500abc1234567890abcdef6"]
+      responses:
+        200:
+          description: Di chuyển card thành công
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  updateResult:
+                    type: string
+                    example: Successfully!
+
+  # =========================================================================
+  # COLUMNS
+  # =========================================================================
+  /columns:
+    post:
+      tags:
+        - Columns
+      summary: Tạo mới Column trong Board
+      security:
+        - cookieAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [boardId, title]
+              properties:
+                boardId:
+                  type: string
+                  example: 6500abc1234567890abcdef1
+                title:
+                  type: string
+                  example: "In Progress"
+      responses:
+        201:
+          description: Tạo column thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Column'
+
+  /columns/{id}:
+    put:
+      tags:
+        - Columns
+      summary: Cập nhật Column (tiêu đề, thứ tự card)
+      security:
+        - cookieAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+          description: Column ID
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                title:
+                  type: string
+                  example: "Done"
+                cardOrderIds:
+                  type: array
+                  items:
+                    type: string
+      responses:
+        200:
+          description: Cập nhật thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Column'
+    delete:
+      tags:
+        - Columns
+      summary: Xóa Column và tất cả Cards bên trong
+      security:
+        - cookieAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+          description: Column ID
+      responses:
+        200:
+          description: Xóa thành công
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  deleteResult:
+                    type: string
+                    example: Column and its Cards deleted successfully!
+
+  # =========================================================================
+  # CARDS
+  # =========================================================================
+  /cards:
+    post:
+      tags:
+        - Cards
+      summary: Tạo mới Card trong Column
+      security:
+        - cookieAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [boardId, columnId, title]
+              properties:
+                boardId:
+                  type: string
+                  example: 6500abc1234567890abcdef1
+                columnId:
+                  type: string
+                  example: 6500abc1234567890abcdef2
+                title:
+                  type: string
+                  example: "Viết unit test cho auth service"
+      responses:
+        201:
+          description: Tạo card thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Card'
+
+  /cards/{id}:
+    put:
+      tags:
+        - Cards
+      summary: Cập nhật thông tin Card (tiêu đề, mô tả, comment, ảnh cover)
+      security:
+        - cookieAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+          description: Card ID
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                title:
+                  type: string
+                  example: "Tiêu đề mới"
+                description:
+                  type: string
+                  example: "Mô tả chi tiết công việc"
+                cardCover:
+                  type: string
+                  format: binary
+                  description: File ảnh bìa cho card (upload lên Cloudinary)
+          application/json:
+            schema:
+              type: object
+              properties:
+                title:
+                  type: string
+                  example: "Tiêu đề mới"
+                description:
+                  type: string
+                  example: "Mô tả chi tiết công việc"
+                commentToAdd:
+                  type: object
+                  properties:
+                    content:
+                      type: string
+                      example: "Đã hoàn thành phần logic, cần review"
+      responses:
+        200:
+          description: Cập nhật card thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Card'
+
+  # =========================================================================
+  # INVITATIONS
+  # =========================================================================
+  /invitations:
+    get:
+      tags:
+        - Invitations
+      summary: Lấy danh sách các lời mời của user hiện tại
+      security:
+        - cookieAuth: []
+      responses:
+        200:
+          description: Danh sách lời mời
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Invitation'
+
+  /invitations/board:
+    post:
+      tags:
+        - Invitations
+      summary: Mời thành viên khác tham gia Board qua Email
+      security:
+        - cookieAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [inviteeEmail, boardId]
+              properties:
+                inviteeEmail:
+                  type: string
+                  example: coworker@example.com
+                boardId:
+                  type: string
+                  example: 6500abc1234567890abcdef1
+      responses:
+        201:
+          description: Gửi lời mời thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Invitation'
+
+  /invitations/board/{invitationId}:
+    put:
+      tags:
+        - Invitations
+      summary: Chấp nhận hoặc từ chối lời mời vào Board
+      security:
+        - cookieAuth: []
+      parameters:
+        - in: path
+          name: invitationId
+          required: true
+          schema:
+            type: string
+          description: Invitation ID
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status]
+              properties:
+                status:
+                  type: string
+                  enum: [ACCEPTED, REJECTED]
+                  example: ACCEPTED
+      responses:
+        200:
+          description: Cập nhật trạng thái lời mời thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Invitation'
