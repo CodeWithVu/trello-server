@@ -32,6 +32,7 @@ jobs:
       - name: Build Docker Image
         run: |
           docker build \
+            --label "org.opencontainers.image.source=https://github.com/${{ github.repository }}" \
             -t $IMAGE_NAME:latest \
             -t $IMAGE_NAME:${{ github.sha }} .
 
