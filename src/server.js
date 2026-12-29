@@ -52,11 +52,12 @@ const START_SERVER = () => {
     server.listen(process.env.PORT, () => {
       console.log(`Hello ${env.AUTHOR} I am running at Port: ${process.env.PORT}/`)
       console.log(`Swagger Docs available at: ${process.env.PORT}/api-docs`)
+      console.log('Deployment test: GitHub Actions CI/CD v1')
     })
   } else {
     server.listen(env.LOCAL_DEV_APP_PORT, env.LOCAL_DEV_APP_HOST, () => {
-      console.log(`Hello ${env.AUTHOR} I am running at http://${ env.LOCAL_DEV_APP_HOST }:${ env.LOCAL_DEV_APP_PORT }/`)
-      console.log(`Swagger Docs available at: http://${ env.LOCAL_DEV_APP_HOST }:${ env.LOCAL_DEV_APP_PORT }/api-docs`)
+      console.log(`Hello ${env.AUTHOR} I am running at http://${env.LOCAL_DEV_APP_HOST}:${env.LOCAL_DEV_APP_PORT}/`)
+      console.log(`Swagger Docs available at: http://${env.LOCAL_DEV_APP_HOST}:${env.LOCAL_DEV_APP_PORT}/api-docs`)
     })
   }
 
